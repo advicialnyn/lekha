@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · লেখাঘর</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&family=Noto+Serif+Bengali:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f5f9;--grid:#e1e8f2;--ink:#15233b;--mute:#5d6b82;--line:#c9d3e2;--card:#fff;--acc:#2a56d8;--bad:#c62828;--ok:#1b7f3b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1624;--grid:#16203a;--ink:#e6ecf7;--mute:#93a1ba;--line:#26334b;--card:#161f31;--acc:#86a8ff;--bad:#ff8a80;--ok:#7fd99a}}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Hind Siliguri',system-ui,sans-serif;background-color:var(--bg);color:var(--ink);line-height:1.6;
+background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px}
+main{max-width:680px;margin:0 auto;padding:24px 16px 60px}
+h1{font-family:'Noto Serif Bengali',serif;font-size:1.6rem;margin:0 0 14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+h3{margin:0 0 8px;font-size:1rem}
+label{display:block;font-size:.9rem;color:var(--mute);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea{min-height:240px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{font:inherit;font-weight:600;color:#fff;background:var(--acc);border:0;border-radius:8px;padding:10px 16px;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+button.red{background:transparent;color:var(--bad);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+.bar{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.meter{display:flex;justify-content:space-between;margin-top:6px;font-weight:600}
+.mg{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}
+.mg:first-of-type{border-top:0;margin-top:0}
+.btns{display:flex;gap:6px;margin-top:6px}
+.btns button{flex:1;padding:8px 6px}
+button.ed{background:transparent;color:var(--acc);border:1px solid var(--line);padding:2px 10px;font-weight:400}
+button.del{background:transparent;color:var(--bad);border:1px solid var(--line);padding:2px 10px;font-weight:400}
+.full{width:100%;margin-top:12px}
+#msg{min-height:1.6em;margin:6px 0 12px;font-weight:600}
+#msg.err{color:var(--bad)}#msg.ok{color:var(--ok)}
+.item{border-top:1px solid var(--line);padding:10px 0;display:flex;gap:10px;align-items:flex-start}
+.item:first-of-type{border-top:0}
+.item div{flex:1;min-width:0}.item b{display:block;overflow-wrap:anywhere}
+.item small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{color:var(--mute);font-size:.85rem;margin:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Admin</h1>
+<div id="msg" role="status"></div>
+
+<section id="tokenBox">
+  <h3>GitHub token</h3>
+  <label for="tok">Fine-grained token (saved only on this phone's browser)</label>
+  <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
+  <button class="full" id="saveTok">Save token</button>
+</section>
+
+<div id="editor" hidden>
+  <section>
+    <h3>Storage</h3>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="meter"><span id="used">…</span><span id="pct"></span></div>
+  </section>
+
+  <section>
+    <h3>Structure</h3>
+    <p class="note" style="margin:0 0 4px">Pick from each list, then use the box under it to add, rename or delete.</p>
+
+    <div class="mg">
+      <label for="sub">Subject</label><select id="sub"></select>
+      <input id="nameS" placeholder="Subject name (Physics, English, বাংলা…)" style="margin-top:6px">
+      <div class="btns"><button id="addS">Add</button><button class="ghost" id="renS">Rename</button><button class="red" id="delS">Delete</button></div>
+    </div>
+
+    <div class="mg">
+      <label for="chp">Chapter</label><select id="chp"></select>
+      <input id="nameC" placeholder="Chapter name (empty + Add = no-chapter)" style="margin-top:6px">
+      <div class="btns"><button id="addC">Add</button><button class="ghost" id="renC">Rename</button><button class="red" id="delC">Delete</button></div>
+    </div>
+
+    <div class="mg">
+      <label for="typ">Type</label><select id="typ"></select>
+      <input id="nameT" placeholder="Type name (Definition, Explanation, Letter…)" style="margin-top:6px">
+      <div class="btns"><button id="addT">Add</button><button class="ghost" id="renT">Rename</button><button class="red" id="delT">Delete</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Add writing</h3>
+    <p class="note" style="margin:0">Goes into the subject, chapter and type selected above.</p>
+    <label for="q">Title / Question</label>
+    <textarea id="q" style="min-height:70px" placeholder="A Letter to Your Friend / অবস্থান ভেক্টর কাকে বলে?"></textarea>
+    <label for="a">Text / Answer</label>
+    <textarea id="a" placeholder="Paste or type the full writing here…"></textarea>
+    <button class="full" id="save">Save writing</button>
+    <button class="ghost full" id="cancelEdit" hidden>Cancel edit</button>
+  </section>
+
+  <section>
+    <h3 id="listTitle">In this chapter</h3>
+    <div id="list"></div>
+    <button class="ghost full" id="more" hidden>Show more</button>
+  </section>
+
+  <section>
+    <h3>Repair</h3>
+    <p class="note" style="margin:0 0 6px">If a save was cut off by bad network and the site list looks wrong, this rebuilds the list from all chapter files.</p>
+    <button class="ghost" id="rebuild">Rebuild index</button>
+  </section>
+
+  <button class="ghost" id="logout">Remove token from this phone</button>
+  <p class="note">Anyone can open this page, but nothing can be saved without your token.</p>
+</div>
+</main>
+<script>
+const O='advicialnyn',R='free',PAGE=20,META='meta.json';
+const BASE='https://api.github.com/repos/'+O+'/'+R+'/contents/ssc/';
+const $=id=>document.getElementById(id);
+let tok='';try{tok=localStorage.getItem('wr_tok_ssc')||''}catch(e){}
+let idx={v:2,subjects:[],chapters:[],items:[]};
+let editing=null,rows=[],shown=0;
+
+const J={Accept:'application/vnd.github+json'},RAW={Accept:'application/vnd.github.raw'};
+function hdr(x){return Object.assign({Authorization:'Bearer '+tok},x)}
+function say(t,k){const m=$('msg');m.textContent=t;m.className=k||''}
+function b64(s){
+  const u=new TextEncoder().encode(s);let t='';
+  for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));
+  return btoa(t);
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function slug(s){return (s||'').toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,16)}
+function mkFile(sn,cn){return 'd/'+(slug(sn)||'x')+'-'+(slug(cn)||'main')+'-'+uid()+'.json'}
+function prev(b){return b.slice(0,160).replace(/\s+/g,' ')}
+function norm(m){
+  m=m||{};m.v=2;m.subjects=m.subjects||[];m.chapters=m.chapters||[];m.items=m.items||[];
+  m.subjects.forEach(s=>{s.types=s.types||[]});return m;
+}
+function chk(r,what){
+  if(r.status===401)throw new Error('Token is wrong or expired.');
+  if(r.status===403)throw new Error('Token has no access to this repo (needs Contents: Read and write).');
+}
+
+/* file helpers: sha comes from the folder listing, so big files still work */
+async function readFile(path){
+  const i=path.lastIndexOf('/'),dir=i<0?'':path.slice(0,i),name=path.slice(i+1);
+  const l=await fetch(BASE+dir,{headers:hdr(J),cache:'no-store'});
+  if(l.status===404)return null;
+  chk(l);
+  if(!l.ok)throw new Error('Could not read repo ('+l.status+'). Check repo name and token.');
+  const arr=await l.json();
+  const f=Array.isArray(arr)?arr.find(x=>x.name===name):null;
+  if(!f)return null;
+  const r=await fetch(BASE+path,{headers:hdr(RAW),cache:'no-store'});
+  if(!r.ok)throw new Error('Could not read '+path+' ('+r.status+').');
+  return{data:await r.json(),sha:f.sha};
+}
+async function writeFile(path,data,sha,msg){
+  const r=await fetch(BASE+path,{method:'PUT',headers:hdr(J),body:JSON.stringify({message:msg,content:b64(JSON.stringify(data)),sha:sha||undefined})});
+  chk(r);
+  if(r.status===404)throw new Error('Repo not found or token cannot write to it.');
+  if(r.status===409||r.status===422)throw new Error('File changed, try again.');
+  if(!r.ok)throw new Error('Save failed ('+r.status+').');
+}
+async function delFile(path){
+  try{
+    const r=await readFile(path);if(!r)return;
+    await fetch(BASE+path,{method:'DELETE',headers:hdr(J),body:JSON.stringify({message:'Remove '+path,sha:r.sha})});
+  }catch(e){}
+}
+async function editIdx(fn,msg){
+  const r=await readFile(META);
+  const m=norm(r?r.data:null);
+  fn(m);
+  await writeFile(META,m,r?r.sha:null,msg);
+  idx=m;
+}
+async function modChapter(chId,fn,msg){
+  const ch=idx.chapters.find(c=>c.id===chId);
+  if(!ch)throw new Error('Chapter not found. Reload the page.');
+  const r=await readFile(ch.file);
+  const d=r?r.data:{items:[]};
+  if(!d.items)d.items=[];
+  fn(d);
+  await writeFile(ch.file,d,r?r.sha:null,msg);
+}
+async function run(btn,fn,ok){
+  btn.disabled=true;say('Working…');
+  try{await fn();say(ok,'ok')}catch(e){say(e.message,'err')}
+  btn.disabled=false;
+}
+
+async function usage(){
+  try{
+    const r=await fetch('https://api.github.com/repos/'+O+'/'+R,{headers:hdr(J),cache:'no-store'});
+    if(!r.ok)throw 0;
+    const mb=(await r.json()).size/1024,pct=mb/1024*100;
+    $('used').textContent=(mb<10?mb.toFixed(2):mb.toFixed(1))+' MB / 1024 MB';
+    $('pct').textContent=(pct<10?pct.toFixed(2):pct.toFixed(1))+'% used';
+    $('barFill').style.width=Math.max(pct,0.5)+'%';
+  }catch(e){$('used').textContent='Storage unavailable';$('pct').textContent=''}
+}
+
+/* selects */
+function opt(sel,v,t){const o=document.createElement('option');o.value=v;o.textContent=t;sel.append(o)}
+function fillSubs(k){
+  k=k||{};
+  const sel=$('sub'),keep=k.s||sel.value;
+  sel.textContent='';idx.subjects.forEach(s=>opt(sel,s.id,s.name));
+  if(idx.subjects.some(s=>s.id===keep))sel.value=keep;
+  fillChaps(k);
+}
+function fillChaps(k){
+  k=k||{};
+  const sel=$('chp'),keep=k.c||sel.value;
+  const cs=idx.chapters.filter(c=>c.s===$('sub').value);
+  sel.textContent='';cs.forEach(c=>opt(sel,c.id,c.name||'অধ্যায় ছাড়া (no chapter)'));
+  if(cs.some(c=>c.id===keep))sel.value=keep;
+  fillTypes(k);
+}
+function fillTypes(k){
+  k=k||{};
+  const sel=$('typ'),keep=k.t||sel.value;
+  const s=idx.subjects.find(x=>x.id===$('sub').value);
+  const ts=s?s.types:[];
+  sel.textContent='';ts.forEach(t=>opt(sel,t.id,t.name));
+  if(ts.some(t=>t.id===keep))sel.value=keep;
+  drawList();
+}
+
+/* list (from the index, so it is instant) */
+function tname(sid,tid){
+  const s=idx.subjects.find(x=>x.id===sid);
+  const t=s&&s.types.find(x=>x.id===tid);return t?t.name:'?';
+}
+function drawList(){
+  const sid=$('sub').value,cid=$('chp').value;
+  const s=idx.subjects.find(x=>x.id===sid),c=idx.chapters.find(x=>x.id===cid);
+  $('listTitle').textContent=(s&&c)?'In '+s.name+' › '+(c.name||'no chapter'):'Nothing selected';
+  rows=idx.items.filter(d=>d.ch===cid).reverse();
+  $('list').textContent='';shown=0;
+  if(!rows.length){const n=document.createElement('small');n.className='note';n.textContent='Nothing here yet.';$('list').append(n);$('more').hidden=true;return}
+  more();
+}
+function more(){
+  const sid=$('sub').value;
+  const f=document.createDocumentFragment();
+  rows.slice(shown,shown+PAGE).forEach(d=>{
+    const row=document.createElement('div');row.className='item';
+    const box=document.createElement('div');
+    const b=document.createElement('b');b.textContent=d.t;
+    const sm=document.createElement('small');sm.textContent=tname(sid,d.c)+' · '+(d.p||'');
+    box.append(b,sm);
+    const eb=document.createElement('button');eb.className='ed';eb.textContent='Edit';
+    eb.onclick=()=>run(eb,async()=>{
+      const ch=idx.chapters.find(c=>c.id===d.ch);
+      const r=ch&&await readFile(ch.file);
+      const rec=r&&r.data.items.find(x=>x.id===d.id);
+      if(!rec)throw new Error('Not found in its chapter file. Try Rebuild index.');
+      editing={id:d.id,ch:d.ch,ts:rec.ts};
+      $('sub').value=ch.s;fillChaps({c:d.ch,t:d.c});
+      $('q').value=rec.t;$('a').value=rec.b;
+      $('save').textContent='Update writing';
+      $('cancelEdit').hidden=false;
+      $('q').scrollIntoView({behavior:'smooth',block:'center'});$('q').focus();
+    },'Editing — change it and tap Update.');
+    const x=document.createElement('button');x.className='del';x.textContent='Delete';
+    x.onclick=()=>{
+      if(!confirm('Delete "'+d.t+'"?'))return;
+      run(x,async()=>{
+        await modChapter(d.ch,dd=>{dd.items=dd.items.filter(z=>z.id!==d.id)},'Delete: '+d.t);
+        await editIdx(m=>{m.items=m.items.filter(z=>z.id!==d.id)},'Index: delete '+d.t);
+        drawList();
+      },'Deleted.');
+    };
+    row.append(box,eb,x);f.append(row);
+  });
+  shown=Math.min(shown+PAGE,rows.length);
+  $('list').append(f);
+  $('more').hidden=shown>=rows.length;
+}
+
+/* start / token */
+async function start(){
+  $('tokenBox').hidden=!!tok;
+  $('editor').hidden=!tok;
+  if(!tok)return;
+  say('Loading…');
+  try{const r=await readFile(META);idx=norm(r?r.data:null);fillSubs();usage();say('')}
+  catch(e){say(e.message,'err')}
+}
+$('saveTok').onclick=()=>{
+  const v=$('tok').value.trim();
+  if(!v){say('Paste your token first.','err');return}
+  tok=v;try{localStorage.setItem('wr_tok_ssc',v)}catch(e){}
+  $('tok').value='';start();
+};
+$('logout').onclick=()=>{
+  tok='';try{localStorage.removeItem('wr_tok_ssc')}catch(e){}
+  idx=norm(null);say('Token removed.','ok');start();
+};
+$('sub').onchange=()=>fillChaps({});
+$('chp').onchange=()=>drawList();
+$('more').onclick=more;
+const val=id=>$(id).value.trim();
+
+/* subjects */
+$('addS').onclick=e=>{
+  const n=val('nameS');
+  if(!n){say('Type a subject name.','err');return}
+  const sid='s'+uid(),cid='c'+uid();
+  run(e.target,async()=>{
+    await editIdx(m=>{
+      if(m.subjects.some(s=>s.name===n))throw new Error('Subject already exists.');
+      m.subjects.push({id:sid,name:n,types:[]});
+      m.chapters.push({id:cid,s:sid,name:'',file:mkFile(n,'')});
+    },'Add subject: '+n);
+    $('nameS').value='';
+    $('sub').value=sid;fillSubs({s:sid});
+  },'Subject added. Now add its types (Definition, Explanation…).');
+};
+$('renS').onclick=e=>{
+  const sid=$('sub').value,n=val('nameS');
+  if(!sid||!n){say('Pick a subject and type the new name.','err');return}
+  run(e.target,async()=>{
+    await editIdx(m=>{
+      if(m.subjects.some(s=>s.name===n&&s.id!==sid))throw new Error('Name already used.');
+      const s=m.subjects.find(s=>s.id===sid);if(!s)throw new Error('Subject not found.');
+      s.name=n;
+    },'Rename subject: '+n);
+    $('nameS').value='';fillSubs({s:sid});
+  },'Renamed.');
+};
+$('delS').onclick=e=>{
+  const sid=$('sub').value;
+  if(!sid){say('Pick a subject first.','err');return}
+  const s=idx.subjects.find(x=>x.id===sid);
+  if(!confirm('Delete subject "'+(s&&s.name)+'"?'))return;
+  run(e.target,async()=>{
+    let files=[];
+    await editIdx(m=>{
+      const cs=m.chapters.filter(c=>c.s===sid),ids=new Set(cs.map(c=>c.id));
+      if(m.items.some(d=>ids.has(d.ch)))throw new Error('Subject still has writings. Delete them first.');
+      files=cs.map(c=>c.file);
+      m.chapters=m.chapters.filter(c=>c.s!==sid);
+      m.subjects=m.subjects.filter(x=>x.id!==sid);
+    },'Delete subject');
+    for(const f of files)await delFile(f);
+    fillSubs({});
+  },'Subject deleted.');
+};
+
+/* chapters */
+$('addC').onclick=e=>{
+  const sid=$('sub').value,n=val('nameC');
+  if(!sid){say('Create or pick a subject first.','err');return}
+  const cid='c'+uid(),sn=(idx.subjects.find(x=>x.id===sid)||{}).name;
+  run(e.target,async()=>{
+    await editIdx(m=>{
+      if(m.chapters.some(c=>c.s===sid&&c.name===n))throw new Error(n?'Chapter already exists.':'No-chapter already exists.');
+      m.chapters.push({id:cid,s:sid,name:n,file:mkFile(sn,n)});
+    },'Add chapter: '+(n||'(none)'));
+    $('nameC').value='';fillChaps({c:cid});
+  },'Chapter added.');
+};
+$('renC').onclick=e=>{
+  const cid=$('chp').value,n=val('nameC');
+  if(!cid||!n){say('Pick a chapter and type the new name.','err');return}
+  run(e.target,async()=>{
+    await editIdx(m=>{
+      const c=m.chapters.find(c=>c.id===cid);if(!c)throw new Error('Chapter not found.');
+      if(m.chapters.some(x=>x.s===c.s&&x.name===n&&x.id!==cid))throw new Error('Name already used.');
+      c.name=n;
+    },'Rename chapter: '+n);
+    $('nameC').value='';fillChaps({c:cid});
+  },'Renamed.');
+};
+$('delC').onclick=e=>{
+  const cid=$('chp').value;
+  if(!cid){say('Pick a chapter first.','err');return}
+  if(!confirm('Delete this chapter?'))return;
+  run(e.target,async()=>{
+    let file='';
+    await editIdx(m=>{
+      if(m.items.some(d=>d.ch===cid))throw new Error('Chapter still has writings. Delete them first.');
+      const c=m.chapters.find(x=>x.id===cid);file=c?c.file:'';
+      m.chapters=m.chapters.filter(x=>x.id!==cid);
+    },'Delete chapter');
+    if(file)await delFile(file);
+    fillChaps({});
+  },'Chapter deleted.');
+};
+
+/* types */
+$('addT').onclick=e=>{
+  const sid=$('sub').value,n=val('nameT'),tid='t'+uid();
+  if(!sid){say('Create or pick a subject first.','err');return}
+  if(!n){say('Type a type name.','err');return}
+  run(e.target,async()=>{
+    await editIdx(m=>{
+      const s=m.subjects.find(x=>x.id===sid);if(!s)throw new Error('Subject not found.');
+      if(s.types.some(t=>t.name===n))throw new Error('Type already exists.');
+      s.types.push({id:tid,name:n});
+    },'Add type: '+n);
+    $('nameT').value='';fillTypes({t:tid});
+  },'Type added.');
+};
+$('renT').onclick=e=>{
+  const sid=$('sub').value,tid=$('typ').value,n=val('nameT');
+  if(!tid||!n){say('Pick a type and type the new name.','err');return}
+  run(e.target,async()=>{
+    await editIdx(m=>{
+      const s=m.subjects.find(x=>x.id===sid),t=s&&s.types.find(x=>x.id===tid);
+      if(!t)throw new Error('Type not found.');
+      if(s.types.some(x=>x.name===n&&x.id!==tid))throw new Error('Name already used.');
+      t.name=n;
+    },'Rename type: '+n);
+    $('nameT').value='';fillTypes({t:tid});
+  },'Renamed.');
+};
+$('delT').onclick=e=>{
+  const sid=$('sub').value,tid=$('typ').value;
+  if(!tid){say('Pick a type first.','err');return}
+  if(!confirm('Delete this type?'))return;
+  run(e.target,async()=>{
+    await editIdx(m=>{
+      const s=m.subjects.find(x=>x.id===sid);if(!s)throw new Error('Subject not found.');
+      if(m.items.some(d=>d.c===tid))throw new Error('Type still has writings. Delete or move them first.');
+      s.types=s.types.filter(t=>t.id!==tid);
+    },'Delete type');
+    fillTypes({});
+  },'Type deleted.');
+};
+
+/* writings */
+$('save').onclick=e=>{
+  const sid=$('sub').value,cid=$('chp').value,tid=$('typ').value,t=val('q'),b=val('a');
+  if(!sid||!cid){say('Pick a subject and chapter first.','err');return}
+  if(!tid){say('Add a type for this subject first (Definition, Letter…).','err');return}
+  if(!t||!b){say('Fill both title and text.','err');return}
+  const ed=editing,id=ed?ed.id:'i'+uid(),ts=ed?(ed.ts||Date.now()):Date.now();
+  run(e.target,async()=>{
+    if(ed&&ed.ch!==cid)await modChapter(ed.ch,d=>{d.items=d.items.filter(x=>x.id!==id)},'Move out: '+t);
+    await modChapter(cid,d=>{
+      const rec={id,c:tid,t,b,ts},k=d.items.findIndex(x=>x.id===id);
+      if(k>-1)d.items[k]=rec;else d.items.push(rec);
+    },(ed?'Edit: ':'Add: ')+t);
+    await editIdx(m=>{
+      m.items=m.items.filter(x=>x.id!==id);
+      m.items.push({id,ch:cid,c:tid,t,p:prev(b)});
+    },'Index: '+t);
+    stopEdit();
+    fillSubs({s:sid,c:cid,t:tid});
+  },ed?'Updated.':'Saved.');
+};
+function stopEdit(){
+  editing=null;$('q').value='';$('a').value='';
+  $('save').textContent='Save writing';$('cancelEdit').hidden=true;
+}
+$('cancelEdit').onclick=()=>{stopEdit();say('')};
+
+/* repair */
+$('rebuild').onclick=e=>{
+  if(!confirm('Rebuild the list from all chapter files?'))return;
+  run(e.target,async()=>{
+    const out=[];
+    for(const c of idx.chapters){
+      const r=await fetch(BASE+c.file,{headers:hdr(RAW),cache:'no-store'});
+      if(r.status===404)continue;
+      if(!r.ok)throw new Error('Could not read '+c.file+' ('+r.status+').');
+      const d=await r.json();
+      (d.items||[]).forEach(x=>out.push({id:x.id,ch:c.id,c:x.c,t:x.t,p:prev(x.b||'')}));
+    }
+    await editIdx(m=>{m.items=out},'Rebuild index');
+    fillSubs({});
+  },'Index rebuilt.');
+};
+
+start();
+</script>
+</body>
+</html>
