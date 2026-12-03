@@ -97,6 +97,14 @@ button.del{background:transparent;color:var(--bad);border:1px solid var(--line);
     <button class="full" id="save">Save writing</button>
     <button class="ghost full" id="cancelEdit" hidden>Cancel edit</button>
   </section>
+  <section>
+    <h3>Bulk add</h3>
+    <p class="note" style="margin:0">Paste many at once. Start each question with <b>*</b> and put its answer on the next line(s). Goes into the subject, chapter and type selected above. Questions already in this chapter are skipped.</p>
+    <textarea id="bulk" style="min-height:220px;margin-top:8px" placeholder="* প্রশ্ন ১?&#10;   উত্তর ১&#10;* প্রশ্ন ২?&#10;   উত্তর ২"></textarea>
+    <div class="note" id="bulkInfo">Found 0 items</div>
+    <button class="full" id="bulkSave">Save all</button>
+  </section>
+
 
   <section>
     <h3 id="listTitle">In this chapter</h3>
@@ -188,7 +196,7 @@ async function modChapter(chId,fn,msg){
 }
 async function run(btn,fn,ok){
   btn.disabled=true;say('Working…');
-  try{await fn();say(ok,'ok')}catch(e){say(e.message,'err')}
+  try{await fn();say(typeof ok==='function'?ok():ok,'ok')}catch(e){say(e.message,'err')}
   btn.disabled=false;
 }
 
@@ -476,6 +484,50 @@ $('rebuild').onclick=e=>{
     await editIdx(m=>{m.items=out},'Rebuild index');
     fillSubs({});
   },'Index rebuilt.');
+};
+
+/* bulk add */
+function parseBulk(txt){
+  const out=[];let cur=null;
+  txt.replace(/\r/g,'').split('\n').forEach(line=>{
+    const m=line.match(/^[ \t]{0,2}[*\u2022\-]\s+(.*\S)\s*$/);
+    if(m){cur={t:m[1].trim(),a:[]};out.push(cur)}
+    else if(cur&&line.trim())cur.a.push(line.trim());
+  });
+  return{total:out.length,items:out.map(x=>({t:x.t,b:x.a.join('\n')})).filter(x=>x.t&&x.b)};
+}
+let bt;
+$('bulk').oninput=()=>{
+  clearTimeout(bt);
+  bt=setTimeout(()=>{
+    const r=parseBulk($('bulk').value);
+    $('bulkInfo').textContent='Found '+r.items.length+' items'+(r.total>r.items.length?' ('+(r.total-r.items.length)+' without an answer will be skipped)':'');
+  },250);
+};
+$('bulkSave').onclick=e=>{
+  const sid=$('sub').value,cid=$('chp').value,tid=$('typ').value;
+  if(!sid||!cid){say('Pick a subject and chapter first.','err');return}
+  if(!tid){say('Add a type for this subject first.','err');return}
+  const r=parseBulk($('bulk').value);
+  if(!r.items.length){say('No items found. Start each question with "* " and put the answer under it.','err');return}
+  let added=[],skipped=0;
+  run(e.target,async()=>{
+    const now=Date.now();
+    await modChapter(cid,d=>{
+      const have=new Set(d.items.map(x=>(x.t||'').trim()));
+      r.items.forEach((x,i)=>{
+        if(have.has(x.t)){skipped++;return}
+        have.add(x.t);
+        const rec={id:'i'+uid()+'-'+i,c:tid,t:x.t,b:x.b,ts:now+i};
+        d.items.push(rec);added.push(rec);
+      });
+    },'Bulk add: '+r.items.length+' items');
+    if(added.length)await editIdx(m=>{
+      added.forEach(a=>m.items.push({id:a.id,ch:cid,c:tid,t:a.t,p:prev(a.b)}));
+    },'Index: bulk add');
+    $('bulk').value='';$('bulkInfo').textContent='Found 0 items';
+    fillSubs({s:sid,c:cid,t:tid});
+  },()=>'Added '+added.length+(skipped?', skipped '+skipped+' duplicates':'')+'.');
 };
 
 start();
